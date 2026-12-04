@@ -264,6 +264,10 @@ public:
     /// throttle.
     virtual bool supportsThrottleModeCenterZero() const { return true; }
 
+    /// Returns true if the virtual joystick may return the throttle stick to center when released, as the
+    /// virtualJoystickAutoCenterThrottle setting asks. Firmware which only arms with the throttle low returns false.
+    virtual bool supportsVirtualJoystickAutoCenterThrottle() const { return true; }
+
     /// Returns true if the vehicle and firmware supports the use of negative thrust
     /// Typically supported rover.
     virtual bool supportsNegativeThrust(Vehicle* /*vehicle*/) const { return false; }
