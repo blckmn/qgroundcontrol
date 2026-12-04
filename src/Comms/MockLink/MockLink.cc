@@ -73,6 +73,24 @@ QList<MockLink::FlightMode_t> MockLink::_availableFlightModes = {
     { "MockLink Mode (delayed)",0,                          PX4CustomMode::AUTO_FOLLOW_TARGET,  true,       false},
 };
 
+// Mirrors the AVAILABLE_MODES Betaflight advertises (custom_mode is the Betaflight mode number)
+// clang-format off
+QList<MockLink::FlightMode_t> MockLink::_betaflightAvailableFlightModes = {
+    // Mode Name    Standard Mode                       Custom Mode CanBeSet    adv
+    { "Acro",       MAV_STANDARD_MODE_NON_STANDARD,     0,          true,       false },
+    { "Angle",      MAV_STANDARD_MODE_NON_STANDARD,     1,          true,       false },
+    { "Horizon",    MAV_STANDARD_MODE_NON_STANDARD,     2,          true,       false },
+    { "Alt Hold",   MAV_STANDARD_MODE_ALTITUDE_HOLD,    3,          true,       false },
+    { "Pos Hold",   MAV_STANDARD_MODE_POSITION_HOLD,    4,          true,       false },
+    { "Autopilot",  MAV_STANDARD_MODE_MISSION,          5,          true,       false },
+    { "RTL",        MAV_STANDARD_MODE_SAFE_RECOVERY,    6,          true,       false },
+    { "Failsafe",   MAV_STANDARD_MODE_SAFE_RECOVERY,    7,          false,      false },
+    { "Guided",     MAV_STANDARD_MODE_NON_STANDARD,     8,          true,       false },
+    { "Takeoff",    MAV_STANDARD_MODE_TAKEOFF,          9,          false,      false },
+    { "Land",       MAV_STANDARD_MODE_LAND,             10,         true,       false },
+};
+// clang-format on
+
 // The ArduPilot lists below mirror the availableFlightModes lists in the corresponding
 // firmware plugins (names and custom mode values must match) so that StandardModes streaming
 // results in the same mode names the plugins use.
@@ -217,6 +235,10 @@ MockLink::MockLink(SharedLinkConfigurationPtr& config, QObject* parent)
 
     if (_mockConfig->startArmed()) {
         setArmed(true);
+    }
+
+    if (_firmwareType == MAV_AUTOPILOT_BETAFLIGHT) {
+        _mavCustomMode = 1;  // Angle
     }
 
     if (_mockConfig->preloadMission()) {
@@ -633,6 +655,8 @@ void MockLink::_loadParams()
         }
     } else if (_firmwareType == MAV_AUTOPILOT_GENERIC) {
         paramFile.setFileName(":/MockLink/GenericMockLink.params");
+    } else if (_firmwareType == MAV_AUTOPILOT_BETAFLIGHT) {
+        paramFile.setFileName(":/MockLink/BetaflightMockLink.params");
     } else {
         paramFile.setFileName(":/MockLink/PX4MockLink.params");
     }
@@ -2968,6 +2992,13 @@ MockLink *MockLink::startPX4MockLinkWithMission(MockConfiguration::Options optio
     return _startMockLinkWorker(QStringLiteral("PX4 MultiRotor MockLink"), MAV_AUTOPILOT_PX4, MAV_TYPE_QUADROTOR, options | MockConfiguration::OptionPreloadMission, failureMode);
 }
 
+MockLink* MockLink::startBetaflightMockLink(MockConfiguration::Options options,
+                                            MockConfiguration::FailureMode_t failureMode)
+{
+    return _startMockLinkWorker(QStringLiteral("Betaflight MockLink"), MAV_AUTOPILOT_BETAFLIGHT, MAV_TYPE_QUADROTOR,
+                                options, failureMode);
+}
+
 MockLink *MockLink::startGenericMockLink(MockConfiguration::Options options, MockConfiguration::FailureMode_t failureMode, MockConfiguration::VideoStreamType videoStreamType)
 {
     return _startMockLinkWorker(QStringLiteral("Generic MockLink"), MAV_AUTOPILOT_GENERIC, MAV_TYPE_QUADROTOR, options, failureMode, videoStreamType);
@@ -3730,7 +3761,7 @@ void MockLink::_sendAvailableModesMonitor()
 
 int MockLink::_availableModesCount() const
 {
-    if (_firmwareType == MAV_AUTOPILOT_ARDUPILOTMEGA) {
+    if ((_firmwareType == MAV_AUTOPILOT_ARDUPILOTMEGA) || (_firmwareType == MAV_AUTOPILOT_BETAFLIGHT)) {
         return _flightModeList().count();
     }
     return _flightModeList().count() - (_availableModesMonitorSeqNumber == 0 ? 1 : 0); // Exclude the delayed mode
@@ -3738,6 +3769,9 @@ int MockLink::_availableModesCount() const
 
 const QList<MockLink::FlightMode_t> &MockLink::_flightModeList() const
 {
+    if (_firmwareType == MAV_AUTOPILOT_BETAFLIGHT) {
+        return _betaflightAvailableFlightModes;
+    }
     if (_firmwareType != MAV_AUTOPILOT_ARDUPILOTMEGA) {
         return _availableFlightModes;
     }
