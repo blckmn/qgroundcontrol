@@ -17,6 +17,7 @@ private slots:
     void _parameterMetaDataLoaded();
     void _parameterChangeIsSaved();
     void _parameterChangeWhileArmedIsSavedOnDisarm();
+    void _setupHasSafetyPage();
 
 private:
     void _connectBetaflightVehicle();

@@ -4,12 +4,14 @@
 #include <QtTest/QSignalSpy>
 #include <QtTest/QTest>
 
+#include "AutoPilotPlugin.h"
 #include "BetaflightFirmwarePlugin.h"
 #include "Fact.h"
 #include "MockLink.h"
 #include "MultiVehicleManager.h"
 #include "ParameterManager.h"
 #include "Vehicle.h"
+#include "VehicleComponent.h"
 
 UT_REGISTER_TEST(BetaflightFirmwarePluginTest, TestLabel::Integration, TestLabel::Vehicle)
 
@@ -178,4 +180,29 @@ void BetaflightFirmwarePluginTest::_parameterChangeWhileArmedIsSavedOnDisarm()
 
     mockLink()->setArmed(false);
     QVERIFY_TRUE_WAIT(mockLink()->receivedMavCommandCount(MAV_CMD_PREFLIGHT_STORAGE) == 1, TestTimeout::mediumMs());
+}
+
+void BetaflightFirmwarePluginTest::_setupHasSafetyPage()
+{
+    _connectBetaflightVehicle();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+
+    QStringList names;
+    VehicleComponent* safety = nullptr;
+    for (const QVariant& componentVariant : vehicle()->autopilotPlugin()->vehicleComponents()) {
+        VehicleComponent* const component = componentVariant.value<VehicleComponent*>();
+        names += component->name();
+        if (component->name() == QStringLiteral("Safety")) {
+            safety = component;
+        }
+    }
+    QCOMPARE(names, QStringList({QStringLiteral("Safety"), QStringLiteral("Joystick")}));
+
+    const QList<VehicleSummaryItem> items = safety->summaryItems();
+    QCOMPARE(items.count(), 2);
+    QCOMPARE(items[0].value, QStringLiteral("OFF"));
+    QCOMPARE(items[0].state, VehicleSummaryItem::Muted);
+    QCOMPARE(items[1].value, QStringLiteral("DISABLE"));
 }
